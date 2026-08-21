@@ -1,8 +1,37 @@
 import { Resend } from "resend";
 import { NextResponse } from "next/server";
 
+// TEMPORARY AVAILABILITY BLOCK:
+// Studio inquiries are blocked because Novum currently has no studio availability.
+// Remove or update this once Studio units become available again.
+const NOVUM_STUDIO_UNAVAILABLE_MESSAGE =
+  "Studio residences are currently unavailable at Novum. Please select another available floor plan or contact our team for future availability.";
+
+function isUnavailableInterest(value: unknown) {
+  const normalized = String(value || "").toLowerCase();
+
+  return normalized === "studio" || normalized.includes("studio");
+}
+
 export async function POST(request: Request) {
   try {
+    const body = await request.json();
+    const { name, email, phone, interest, message } = body;
+
+    if (!name || !email) {
+      return NextResponse.json(
+        { error: "Name and email are required." },
+        { status: 400 }
+      );
+    }
+
+    if (isUnavailableInterest(interest)) {
+      return NextResponse.json(
+        { error: NOVUM_STUDIO_UNAVAILABLE_MESSAGE },
+        { status: 400 }
+      );
+    }
+
     const resendApiKey = process.env.RESEND_API_KEY;
 
     if (!resendApiKey) {
@@ -13,16 +42,6 @@ export async function POST(request: Request) {
     }
 
     const resend = new Resend(resendApiKey);
-
-    const body = await request.json();
-    const { name, email, phone, interest, message } = body;
-
-    if (!name || !email) {
-      return NextResponse.json(
-        { error: "Name and email are required." },
-        { status: 400 }
-      );
-    }
 
     await resend.emails.send({
       from: "Novum Apartments <noreply@vicintas.com>",

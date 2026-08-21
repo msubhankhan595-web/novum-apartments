@@ -8,6 +8,18 @@ interface InquiryFormProps {
   priceFrom: string;
 }
 
+// TEMPORARY AVAILABILITY BLOCK:
+// Studio inquiries are blocked because Novum currently has no studio availability.
+// Remove or update this once Studio units become available again.
+const NOVUM_STUDIO_UNAVAILABLE_MESSAGE =
+  "Studio residences are currently unavailable at Novum. Please select another available floor plan or contact our team for future availability.";
+
+function isUnavailableResidence(value: string) {
+  const normalized = value.toLowerCase();
+
+  return normalized.includes("studio");
+}
+
 /**
  * InquiryForm — property detail page sidebar form.
  * Wired to the same /api/contact endpoint.
@@ -20,10 +32,18 @@ export default function InquiryForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const residenceUnavailable = isUnavailableResidence(residenceName);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
+
+    if (residenceUnavailable) {
+      setError(NOVUM_STUDIO_UNAVAILABLE_MESSAGE);
+      return;
+    }
+
+    setLoading(true);
 
     const formData = new FormData(e.currentTarget);
 
@@ -62,9 +82,7 @@ export default function InquiryForm({
   if (submitted) {
     return (
       <div className="bg-mist border border-ink/8 p-8 md:p-10 text-center">
-        <p className="font-serif text-2xl text-ink font-light">
-          Thank you.
-        </p>
+        <p className="font-serif text-2xl text-ink font-light">Thank you.</p>
         <p className="mt-3 text-sm text-stone leading-relaxed">
           Your inquiry has been received. We will be in touch within one
           business day.
@@ -75,7 +93,6 @@ export default function InquiryForm({
 
   return (
     <div className="bg-mist border border-ink/8 p-8 md:p-10">
-      {/* Price header */}
       <div>
         <p className="text-[10px] uppercase tracking-[0.3em] text-stone">
           Inquire about
@@ -85,6 +102,12 @@ export default function InquiryForm({
         </p>
         <p className="mt-4 font-serif text-xl text-gold">{priceFrom}</p>
       </div>
+
+      {residenceUnavailable && (
+        <div className="mt-6 border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-ink leading-relaxed">
+          {NOVUM_STUDIO_UNAVAILABLE_MESSAGE}
+        </div>
+      )}
 
       <div className="my-8 h-px bg-ink/10" />
 
@@ -115,15 +138,23 @@ export default function InquiryForm({
           <Button
             type="submit"
             variant="primary"
-            className={`w-full ${loading ? "opacity-60 cursor-not-allowed" : ""}`}
+            className={`w-full ${
+              loading || residenceUnavailable
+                ? "opacity-60 cursor-not-allowed"
+                : ""
+            }`}
           >
-            {loading ? "Sending..." : "Request a Tour"}
+            {residenceUnavailable
+              ? "Currently Unavailable"
+              : loading
+              ? "Sending..."
+              : "Request a Tour"}
           </Button>
         </div>
 
         <p className="text-[10px] text-stone leading-relaxed pt-2">
-          By submitting, you agree to be contacted by Novum Apartments
-          regarding your inquiry.
+          By submitting, you agree to be contacted by Novum Apartments regarding
+          your inquiry.
         </p>
       </form>
     </div>

@@ -5,6 +5,18 @@ import Button from "@/components/ui/Button";
 import { CONTACT_PAGE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
+// TEMPORARY AVAILABILITY BLOCK:
+// Studio inquiries are blocked because Novum currently has no studio availability.
+// Remove or update this once Studio units become available again.
+const NOVUM_STUDIO_UNAVAILABLE_MESSAGE =
+  "Studio residences are currently unavailable at Novum. Please select another available floor plan or contact our team for future availability.";
+
+function isUnavailableInterest(value: string) {
+  const normalized = value.toLowerCase();
+
+  return normalized === "studio" || normalized.includes("studio");
+}
+
 /**
  * ContactForm — wired to Resend email API.
  * Sends to group@vicintas.com on submission.
@@ -13,12 +25,20 @@ export default function ContactForm() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [interest, setInterest] = useState("studio");
+  const [interest, setInterest] = useState("one-bedroom");
+
+  const selectedInterestUnavailable = isUnavailableInterest(interest);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
+
+    if (selectedInterestUnavailable) {
+      setError(NOVUM_STUDIO_UNAVAILABLE_MESSAGE);
+      return;
+    }
+
+    setLoading(true);
 
     const formData = new FormData(e.currentTarget);
 
@@ -81,51 +101,69 @@ export default function ContactForm() {
         <FormField label="Phone" type="tel" name="phone" />
       </div>
 
-      {/* Interest radios */}
       <div>
         <label className="block text-[10px] uppercase tracking-[0.3em] text-stone mb-4">
           Interested In
         </label>
+
         <div className="flex flex-wrap gap-x-6 gap-y-3">
-          {CONTACT_PAGE.interests.map((option) => (
-            <label
-              key={option.id}
-              className="group inline-flex items-center gap-3 cursor-pointer"
-            >
-              <input
-                type="radio"
-                name="interest"
-                value={option.id}
-                checked={interest === option.id}
-                onChange={() => setInterest(option.id)}
-                className="sr-only"
-              />
-              <span
-                className={cn(
-                  "relative inline-flex items-center justify-center w-4 h-4 border transition-colors duration-300",
-                  interest === option.id
-                    ? "border-gold"
-                    : "border-ink/30 group-hover:border-ink/60"
-                )}
+          {CONTACT_PAGE.interests.map((option) => {
+            const optionUnavailable =
+              isUnavailableInterest(option.id) ||
+              isUnavailableInterest(option.label);
+
+            return (
+              <label
+                key={option.id}
+                className="group inline-flex items-center gap-3 cursor-pointer"
               >
-                {interest === option.id && (
-                  <span className="w-2 h-2 bg-gold" />
-                )}
-              </span>
-              <span
-                className={cn(
-                  "text-sm transition-colors duration-300",
-                  interest === option.id ? "text-ink" : "text-stone"
-                )}
-              >
-                {option.label}
-              </span>
-            </label>
-          ))}
+                <input
+                  type="radio"
+                  name="interest"
+                  value={option.id}
+                  checked={interest === option.id}
+                  onChange={() => setInterest(option.id)}
+                  className="sr-only"
+                />
+
+                <span
+                  className={cn(
+                    "relative inline-flex items-center justify-center w-4 h-4 border transition-colors duration-300",
+                    interest === option.id
+                      ? "border-gold"
+                      : "border-ink/30 group-hover:border-ink/60"
+                  )}
+                >
+                  {interest === option.id && (
+                    <span className="w-2 h-2 bg-gold" />
+                  )}
+                </span>
+
+                <span
+                  className={cn(
+                    "text-sm transition-colors duration-300",
+                    interest === option.id ? "text-ink" : "text-stone"
+                  )}
+                >
+                  {option.label}
+                  {optionUnavailable && (
+                    <span className="ml-2 text-[11px] text-stone/70">
+                      Currently unavailable
+                    </span>
+                  )}
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
-      {/* Message */}
+      {selectedInterestUnavailable && (
+        <div className="border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-ink leading-relaxed">
+          {NOVUM_STUDIO_UNAVAILABLE_MESSAGE}
+        </div>
+      )}
+
       <div>
         <label className="block text-[10px] uppercase tracking-[0.3em] text-stone mb-2">
           Message
@@ -138,28 +176,34 @@ export default function ContactForm() {
         />
       </div>
 
-      {/* Error message */}
       {error && (
         <p className="text-sm text-red-600 bg-red-50 px-4 py-3 border border-red-200">
           {error}
         </p>
       )}
 
-      {/* Submit */}
       <div className="pt-6">
         <Button
           type="submit"
           variant="primary"
           size="md"
-          className={loading ? "opacity-60 cursor-not-allowed" : ""}
+          className={
+            loading || selectedInterestUnavailable
+              ? "opacity-60 cursor-not-allowed"
+              : ""
+          }
         >
-          {loading ? "Sending..." : "Send Message"}
+          {selectedInterestUnavailable
+            ? "Currently Unavailable"
+            : loading
+            ? "Sending..."
+            : "Send Message"}
         </Button>
       </div>
 
       <p className="text-[10px] text-stone leading-relaxed pt-2 max-w-md">
-        By submitting this form, you agree to be contacted by Novum
-        Apartments regarding your inquiry. We respect your privacy.
+        By submitting this form, you agree to be contacted by Novum Apartments
+        regarding your inquiry. We respect your privacy.
       </p>
     </form>
   );
