@@ -3,7 +3,16 @@
 import { useEffect, useRef } from "react";
 
 type AppFolioListingProps = {
-  propertyGroup: string;
+  propertyGroup?: string;
+};
+
+type AppFolioOptions = {
+  hostUrl: string;
+  propertyGroup?: string;
+  themeColor: string;
+  height: string;
+  width: string;
+  defaultOrder: string;
 };
 
 export default function AppFolioListing({
@@ -21,29 +30,29 @@ export default function AppFolioListing({
 
       containerRef.current.innerHTML = "";
 
-      const appfolio = (window as unknown as {
-        Appfolio?: {
-          Listing: (options: {
-            hostUrl: string;
-            propertyGroup: string;
-            themeColor: string;
-            height: string;
-            width: string;
-            defaultOrder: string;
-          }) => void;
-        };
-      }).Appfolio;
+      const appfolio = (
+        window as unknown as {
+          Appfolio?: {
+            Listing: (options: AppFolioOptions) => void;
+          };
+        }
+      ).Appfolio;
 
-      if (appfolio?.Listing) {
-        appfolio.Listing({
-          hostUrl: "vicintas.appfolio.com",
-          propertyGroup,
-          themeColor: "#676767",
-          height: "700px",
-          width: "100%",
-          defaultOrder: "date_posted",
-        });
+      if (!appfolio?.Listing) return;
+
+      const options: AppFolioOptions = {
+        hostUrl: "vicintas.appfolio.com",
+        themeColor: "#676767",
+        height: "700px",
+        width: "100%",
+        defaultOrder: "date_posted",
+      };
+
+      if (propertyGroup) {
+        options.propertyGroup = propertyGroup;
       }
+
+      appfolio.Listing(options);
     };
 
     if (existingScript) {

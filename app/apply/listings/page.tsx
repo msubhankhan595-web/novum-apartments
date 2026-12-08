@@ -26,7 +26,7 @@ export default function Page() {
           </p>
         </div>
 
-        <AppFolioListing propertyGroup="Novum Apartments" />
+        <AppFolioListing />
       </div>
     </main>
   );
